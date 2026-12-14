@@ -1,0 +1,99 @@
+# CLOEN configuration. Edit the paths section for your PC.
+# Windows paths work with forward slashes, e.g. "D:/datasets/FGADR/Seg-set".
+
+seed: 42
+num_grades: 5            # ICDR 0-4
+referable_from: 2        # referable DR = grade >= 2
+
+paths:
+  fgadr_root: "C:/Datasets/FGADR-Seg-set_Release/Seg-set"
+  split_csv: "splits/fgadr_split.csv"
+  out_dir: "outputs"
+  cache_dir: "cache"     # pre-cropped, resized images and masks (speeds up training a lot)
+  idrid_root: "C:/Datasets/IDRiD"   # set to your IDRiD folder once downloaded
+  ddr_root: ""     # set to your DDR folder (second external test set, journal version)
+
+fgadr:
+  image_dir: "Original_Images"
+  grade_csv: "DR_Seg_Grading_Label.csv"
+  mask_dirs:             # order defines the lesion channels: MA, HE, EX, SE, IRMA, NV
+    MA: "Microaneurysms_Masks"
+    HE: "Hemohedge_Masks"
+    EX: "HardExudate_Masks"
+    SE: "SoftExudate_Masks"
+    IRMA: "IRMA_Masks"
+    NV: "Neovascularization_Masks"
+
+idrid:                   # never used for training; external test only
+  seg_sets:              # IDRiD has MA, HE, EX, SE masks (no IRMA, NV)
+    - image_dir: "A. Segmentation/1. Original Images/a. Training Set"
+      mask_root: "A. Segmentation/2. All Segmentation Groundtruths/a. Training Set"
+    - image_dir: "A. Segmentation/1. Original Images/b. Testing Set"
+      mask_root: "A. Segmentation/2. All Segmentation Groundtruths/b. Testing Set"
+  seg_mask_dirs: {MA: "1. Microaneurysms", HE: "2. Haemorrhages", EX: "3. Hard Exudates", SE: "4. Soft Exudates"}
+  seg_mask_suffix: {MA: "_MA.tif", HE: "_HE.tif", EX: "_EX.tif", SE: "_SE.tif"}
+  grade_sets:
+    - image_dir: "B. Disease Grading/1. Original Images/a. Training Set"
+      csv: "B. Disease Grading/2. Groundtruths/a. IDRiD_Disease Grading_Training Labels.csv"
+    - image_dir: "B. Disease Grading/1. Original Images/b. Testing Set"
+      csv: "B. Disease Grading/2. Groundtruths/b. IDRiD_Disease Grading_Testing Labels.csv"
+
+ddr:                     # never used for training; external test only (journal version)
+  grade_sets:            # label file lines: "<image name> <grade>", grade 5 = ungradable (skipped)
+    - image_dir: "DR_grading/test"
+      labels: "DR_grading/test.txt"
+  seg_sets:
+    - image_dir: "lesion_segmentation/test/image"
+      mask_root: "lesion_segmentation/test/label"
+  seg_mask_dirs: {MA: "MA", HE: "HE", EX: "EX", SE: "SE"}
+
+split:
+  val_frac: 0.10
+  test_frac: 0.20
+  seed: 2026             # fixed split seed; never change after the first run
+
+data:
+  img_size: 640          # 512 loses many microaneurysms; 640 fits 12 GB with batch 4 + AMP
+  batch_size: 4
+  accum_steps: 2         # effective batch = 8
+  num_workers: 2         # 2 is safe on a 16 GB PC; 4 is faster if nothing else is running
+  pin_memory: false
+  color_norm: none       # none | graham | grayworld  (experiment: remove camera/source colour differences)
+  sampler: none          # none | sqrt_balanced | group_grade       (experiment: oversample rare grades such as grade 0)      # true is slightly faster but crashed once on Windows (pinned allocator)
+
+model:
+  encoder: "tu-convnext_tiny"   # alternative: "efficientnet-b3"
+  pretrained: true
+  head_dropout: 0.3             # also used for MC-Dropout at test time
+  evidence_topk: 0.0002         # top ~82 pixels of a 640x640 map -> lesion presence score (0.01 diluted small lesions)
+  timm_backbone: ""             # journal baselines: e.g. vit_base_patch16_224.augreg2_in21k_ft_in1k (variant A only)
+  backbone_input: 0             # resize input inside the model (e.g. 448 for ViT-B, 224 for RETFound)
+  backbone_ckpt: ""             # RETFound checkpoint (.pth) for timm vit_large_patch16_224
+  adv_weight: 0.0               # >0: group-adversarial head on severe images (journal experiment, e.g. 0.3)
+  detach_evidence: true         # grade head reads lesion maps; maps are learned only from pixel labels
+
+train:
+  epochs: 60
+  lr_encoder: 1.0e-4
+  lr_head: 5.0e-4
+  weight_decay: 1.0e-4
+  warmup_epochs: 2
+  amp: true
+  early_stop_patience: 15
+
+loss:
+  w_seg: 1.0
+  w_grade: 1.0
+  group_dro: false       # journal: group DRO over (_1 non-severe, _1 severe, _2/_3 severe)
+  dro_eta: 0.01
+  w_consist: 0.1
+  focal_gamma: 2.0
+  consist_margin: 0.05
+  he_area_tau: 0.006     # between FGADR median HE area of grade 2 (0.004) and grade 3 (0.009)
+  consist_levels: [0, 1] # rules used: any lesion -> grade>=1; non-MA lesion -> grade>=2.
+                         # severe/PDR rules dropped: 88% of FGADR grade-4 images have no NV mask (audit.py)
+
+eval:
+  mc_passes: 20
+  bootstrap: 1000
+  n_figure_examples: 8

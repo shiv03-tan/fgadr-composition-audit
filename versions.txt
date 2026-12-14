@@ -1,0 +1,14 @@
+C:\Users\d1121\miniconda3\envs\cloen\Lib\site-packages\torch\jit\_script.py:1643: FutureWarning: `torch.jit.interface` is deprecated. Please use `torch.compile` instead.
+  warnings.warn(
+Python 3.12.14 | Windows-11-10.0.26300-SP0
+torch 2.14.0+cu130
+torchvision 0.29.0+cu130
+timm 1.0.22
+segmentation_models_pytorch 0.6.0
+albumentations 2.0.8
+sklearn 1.9.0
+numpy 2.5.2
+pandas 3.0.5
+scipy 1.18.1
+cv2 5.0.0
+CUDA 13.0 | cuDNN 92400 | GPU NVIDIA GeForce RTX 5070

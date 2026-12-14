@@ -1,0 +1,12 @@
+# never commit data, images or model weights
+outputs/
+cache/
+ckpt/
+*.pth
+*.pt
+*.png
+*.jpg
+*.jpeg
+*.tif
+*.tiff
+__pycache__/
