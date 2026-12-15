@@ -1,0 +1,10 @@
+condition,repeat,sev1,sev23,false1
+severe _2/_3 x0,0,25,156,7
+severe _2/_3 x0,1,24,154,8
+severe _2/_3 x0,2,28,138,6
+severe _2/_3 x1 (= share 50%),0,24,785,8
+severe _2/_3 x1 (= share 50%),1,27,805,8
+severe _2/_3 x1 (= share 50%),2,24,737,9
+severe _2/_3 x3,0,28,831,10
+severe _2/_3 x3,1,22,830,17
+severe _2/_3 x3,2,29,833,9
